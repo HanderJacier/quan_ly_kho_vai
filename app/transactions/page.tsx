@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { History, Search, Filter, RefreshCw, ArrowUpRight, ArrowDownLeft, ArrowLeftRight, Scissors, ChevronLeft, ChevronRight, Pencil, X } from 'lucide-react';
 
 interface TransactionItem {
@@ -22,6 +22,7 @@ export default function TransactionsPage() {
   const [transactions, setTransactions] = useState<TransactionItem[]>([]);
   const [typeFilter, setTypeFilter] = useState('');
   const [search, setSearch] = useState('');
+  const [appliedSearch, setAppliedSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -31,15 +32,15 @@ export default function TransactionsPage() {
   const [savingEdit, setSavingEdit] = useState(false);
   const [editError, setEditError] = useState('');
 
-  const fetchTransactions = async (targetPage = page) => {
+  const fetchTransactions = useCallback(async (targetPage: number, targetType: string, searchTerm: string) => {
     setLoading(true);
     try {
       const params = new URLSearchParams({
         page: String(targetPage),
         pageSize: String(pageSize),
       });
-      if (typeFilter) params.set('type', typeFilter);
-      if (search.trim()) params.set('search', search.trim());
+      if (targetType) params.set('type', targetType);
+      if (searchTerm.trim()) params.set('search', searchTerm.trim());
 
       const res = await fetch(`/api/transactions?${params}`);
       const json = await res.json();
@@ -52,24 +53,19 @@ export default function TransactionsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchTransactions(1);
-  }, [typeFilter]);
+    void Promise.resolve().then(() => fetchTransactions(page, typeFilter, appliedSearch));
+  }, [appliedSearch, fetchTransactions, page, typeFilter]);
 
   const changePage = (targetPage: number) => {
     setPage(targetPage);
-    fetchTransactions(targetPage);
   };
 
   const handleSearch = () => {
-    if (page !== 1) {
-      setPage(1);
-      fetchTransactions(1);
-    } else {
-      fetchTransactions(1);
-    }
+    setPage(1);
+    setAppliedSearch(search);
   };
   const totalPages = Math.ceil(total / pageSize);
 
@@ -103,7 +99,7 @@ export default function TransactionsPage() {
         return;
       }
       setEditingTransaction(null);
-      await fetchTransactions();
+      await fetchTransactions(page, typeFilter, appliedSearch);
     } catch (error) {
       console.error('Lỗi cập nhật giao dịch:', error);
       setEditError('Không thể cập nhật giao dịch. Vui lòng thử lại.');
@@ -151,7 +147,7 @@ export default function TransactionsPage() {
           <p className="text-sm text-slate-500 mt-0.5">Theo dõi chi tiết toàn bộ lịch sử Nhập, Xuất, Chuyển kệ và Cắt vải</p>
         </div>
         <button
-          onClick={() => fetchTransactions()}
+          onClick={() => void fetchTransactions(page, typeFilter, appliedSearch)}
           className="flex items-center gap-2 px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-50 transition-colors shadow-xs self-start"
         >
           <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />

@@ -70,6 +70,8 @@ export async function GET(request: Request) {
 
   try {
     const config = catalogConfig[kind];
+    const activeColumn = kind === 'fabrics' ? 'f.is_active' : 'is_active';
+    const customerIdColumn = kind === 'fabrics' ? 'f.customer_id' : 'NULL';
     const query = kind === 'locations'
       ? `SELECT l.location_id AS id, l.location_code AS code, l.location_code AS name,
                 l.is_active, CONCAT_WS(' / ', l.floor_number, l.side) AS detail,
@@ -80,15 +82,15 @@ export async function GET(request: Request) {
          LEFT JOIN warehouses w ON s.warehouse_id = w.warehouse_id
          ORDER BY l.location_code`
       : `SELECT ${config.id} AS id, ${config.code} AS code, ${config.name} AS name,
-                is_active, ${kind === 'customers' ? 'phone' : kind === 'fabrics' ? 'brand' : kind === 'types' ? 'description' : 'NULL'} AS detail,
+                ${activeColumn} AS is_active, ${kind === 'customers' ? 'phone' : kind === 'fabrics' ? 'brand' : kind === 'types' ? 'description' : 'NULL'} AS detail,
                 NULL AS shelf_id, NULL AS shelf_code, NULL AS warehouse_code,
                 ${kind === 'customers' ? 'address' : 'NULL'} AS address,
                 ${kind === 'fabrics' ? 'width' : 'NULL'} AS width,
                 ${kind === 'fabrics' ? 'grammage' : 'NULL'} AS grammage,
-                ${kind === 'fabrics' ? 'customer_id' : 'NULL'} AS customer_id,
+                ${customerIdColumn} AS customer_id,
                 ${kind === 'fabrics' ? 'c.customer_name' : 'NULL'} AS customer_name,
                 NULL AS floor_number, NULL AS side
-         FROM ${config.table} ${kind === 'fabrics' ? 'LEFT JOIN customers c ON fabrics.customer_id = c.customer_id' : ''}
+         FROM ${config.table} ${kind === 'fabrics' ? 'f LEFT JOIN customers c ON f.customer_id = c.customer_id' : ''}
          ORDER BY ${config.name}`;
     const [rows] = await db.query<CatalogRow[]>(query);
     let shelves: ShelfRow[] = [];

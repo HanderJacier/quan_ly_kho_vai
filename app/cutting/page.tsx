@@ -86,11 +86,11 @@ export default function CuttingPage() {
   const initialSearchRender = useRef(true);
 
   // Lấy danh sách cuộn vải và lịch sử cắt
-  const fetchData = async (
-    page = inventoryPage,
-    search = inventorySearch,
-    targetHistoryPage = historyPage,
-    searchHistory = historySearch
+  const fetchData = useCallback(async (
+    page: number,
+    search: string,
+    targetHistoryPage: number,
+    searchHistory: string
   ) => {
     setFetching(true);
     setHistoryFetching(true);
@@ -120,11 +120,11 @@ export default function CuttingPage() {
       setFetching(false);
       setHistoryFetching(false);
     }
-  };
+  }, []);
 
   const changeInventoryPage = (page: number) => {
     setInventoryPage(page);
-    fetchData(page);
+    void fetchData(page, inventorySearch, historyPage, historySearch);
   };
 
   const searchParentRolls = useCallback(async (query: string) => {
@@ -153,12 +153,12 @@ export default function CuttingPage() {
 
   const changeHistoryPage = (page: number) => {
     setHistoryPage(page);
-    fetchData(inventoryPage, inventorySearch, page);
+    void fetchData(inventoryPage, inventorySearch, page, historySearch);
   };
 
   useEffect(() => {
-    fetchData();
-  }, []);
+    void Promise.resolve().then(() => fetchData(1, '', 1, ''));
+  }, [fetchData]);
 
   useEffect(() => {
     if (initialSearchRender.current) {
@@ -172,7 +172,7 @@ export default function CuttingPage() {
       void fetchData(1, inventorySearch, 1, historySearch);
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [inventorySearch, historySearch]);
+  }, [fetchData, inventorySearch, historySearch]);
 
   // Tự động tạo mã cuộn con gợi ý khi chọn cuộn mẹ
   const handleSelectParent = async (id: string) => {
@@ -281,7 +281,7 @@ export default function CuttingPage() {
       setMessage({ type: 'success', text: json.message });
       setEditingCutId(null);
       setCuttingEdit(null);
-      await fetchData();
+      await fetchData(inventoryPage, inventorySearch, historyPage, historySearch);
     } catch (error) {
       console.error('Lỗi điều chỉnh lịch sử cắt:', error);
       setMessage({ type: 'error', text: error instanceof Error ? error.message : 'Không thể điều chỉnh lịch sử cắt.' });
@@ -422,7 +422,7 @@ export default function CuttingPage() {
         setSavingRollCache(null);
         setSavingQuantity('');
         setNote('');
-        fetchData();
+        void fetchData(inventoryPage, inventorySearch, historyPage, historySearch);
       } else {
         setMessage({ type: 'error', text: json.error || 'Có lỗi xảy ra khi cắt vải' });
       }
@@ -731,7 +731,7 @@ export default function CuttingPage() {
               </div>
               <button
                 type="button"
-                onClick={() => fetchData()}
+                onClick={() => void fetchData(inventoryPage, inventorySearch, historyPage, historySearch)}
                 disabled={fetching}
                 className="flex h-7 shrink-0 items-center gap-1 border border-slate-400 bg-gradient-to-b from-white to-slate-200 px-2 text-[11px] font-semibold text-slate-800 hover:to-slate-300 disabled:opacity-50"
               >
@@ -754,7 +754,7 @@ export default function CuttingPage() {
                 </div>
                 <button
                   type="button"
-                  onClick={() => fetchData()}
+                  onClick={() => void fetchData(inventoryPage, inventorySearch, historyPage, historySearch)}
                   disabled={historyFetching}
                   className="flex h-7 shrink-0 items-center gap-1 border border-slate-400 bg-gradient-to-b from-white to-slate-200 px-2 text-[11px] font-semibold text-slate-800 hover:to-slate-300 disabled:opacity-50"
                 >

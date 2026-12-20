@@ -23,6 +23,10 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const search = searchParams.get('search') || '';
     const exactRollCode = searchParams.get('exactRollCode')?.trim() || '';
+    const shelfIdParam = searchParams.get('shelfId');
+    const shelfId = shelfIdParam === null ? null : Number(shelfIdParam);
+    const locationIdParam = searchParams.get('locationId');
+    const locationId = locationIdParam === null ? null : Number(locationIdParam);
     const status = searchParams.get('status') || '';
     const stockType = searchParams.get('stockType') || '';
     const includeArchived = searchParams.get('includeArchived') === 'true';
@@ -41,6 +45,18 @@ export async function GET(request: Request) {
         { status: 400 }
       );
     }
+    if (shelfId !== null && (!Number.isInteger(shelfId) || shelfId < 1)) {
+      return NextResponse.json(
+        { success: false, error: 'Mã kệ không hợp lệ.' },
+        { status: 400 }
+      );
+    }
+    if (locationId !== null && (!Number.isInteger(locationId) || locationId < 1)) {
+      return NextResponse.json(
+        { success: false, error: 'Mã vị trí không hợp lệ.' },
+        { status: 400 }
+      );
+    }
 
     const fromSql = `
       FROM fabric_rolls r
@@ -54,6 +70,15 @@ export async function GET(request: Request) {
     `;
     const conditions: string[] = includeArchived ? [] : ['r.is_archived = 0'];
     const params: (string | number)[] = [];
+
+    if (shelfId !== null) {
+      conditions.push('s.shelf_id = ?');
+      params.push(shelfId);
+    }
+    if (locationId !== null) {
+      conditions.push('r.location_id = ?');
+      params.push(locationId);
+    }
 
     if (exactRollCode) {
       conditions.push('r.roll_code = ?');
@@ -104,7 +129,7 @@ export async function GET(request: Request) {
     }
 
     const whereSql = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
-    const countFromSql = search ? fromSql : 'FROM fabric_rolls r';
+    const countFromSql = search || shelfId !== null ? fromSql : 'FROM fabric_rolls r';
 
     const query = `
       SELECT

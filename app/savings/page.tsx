@@ -43,7 +43,9 @@ export default function SavingsPage() {
     }
   }, [appliedSearch, page]);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void Promise.resolve().then(() => load());
+  }, [load]);
 
   const moveToRegular = async (roll: SavingsRoll) => {
     setSavingRollId(roll.roll_id);

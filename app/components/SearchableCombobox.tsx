@@ -173,11 +173,18 @@ export default function SearchableCombobox({
           title={selectedOption?.label || placeholder}
           className={`w-full rounded-lg border border-slate-300 bg-white py-2 ${showSearchIcon ? 'pl-9' : 'pl-3'} ${showChevron ? 'pr-9' : value ? 'pr-7' : 'pr-3'} text-sm text-slate-900 focus:border-blue-500 focus:outline-hidden focus:ring-2 focus:ring-blue-100 ${className}`}
           onFocus={(event) => {
-            setQuery(selectedOption?.label || '');
+            setQuery('');
             updateMenuPosition();
             setOpen(true);
             setActiveIndex(0);
             event.currentTarget.select();
+          }}
+          onClick={() => {
+            if (open) return;
+            setQuery('');
+            updateMenuPosition();
+            setOpen(true);
+            setActiveIndex(0);
           }}
           onChange={(event) => {
             setQuery(event.target.value);

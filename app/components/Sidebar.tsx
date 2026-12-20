@@ -10,6 +10,7 @@ import {
   ArrowLeftRight,
   PackageMinus,
   Warehouse,
+  Tags,
 } from 'lucide-react';
 
 const navItems = [
@@ -42,6 +43,11 @@ const navItems = [
     name: 'Đổi vị trí kệ',
     href: '/locations/transfer',
     icon: ArrowLeftRight,
+  },
+  {
+    name: 'Quản lý danh mục',
+    href: '/catalog',
+    icon: Tags,
   },
 ];
 

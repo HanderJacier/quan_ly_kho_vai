@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import JsBarcode from 'jsbarcode';
 import QRCode from 'qrcode';
+import Image from 'next/image';
 import { Printer, X } from 'lucide-react';
 
 export interface RollLabelData {
@@ -125,7 +126,7 @@ export default function RollLabelPrinter({ labels, onClose }: { labels: RollLabe
                           : firstLabel.inbound_date}
               </span>
             ))}
-            {format === 'barcode' ? <svg ref={barcodeRef} className="max-h-20 max-w-full" /> : qrSources[firstLabel.barcode] && <img src={qrSources[firstLabel.barcode]} alt="QR code barcode cuộn" className="h-24 w-24 object-contain" />}
+            {format === 'barcode' ? <svg ref={barcodeRef} className="max-h-20 max-w-full" /> : qrSources[firstLabel.barcode] && <Image src={qrSources[firstLabel.barcode]} alt="QR code barcode cuộn" width={96} height={96} unoptimized className="h-24 w-24 object-contain" />}
           </div>
           <p className="mt-2 text-center text-xs text-slate-500">Nội dung mã: {firstLabel.barcode}</p>
         </div>
@@ -152,7 +153,9 @@ export default function RollLabelPrinter({ labels, onClose }: { labels: RollLabe
                             : label.inbound_date}
                 </span>
               ))}
-              {format === 'qr' ? <img src={qrSources[label.barcode]} alt="QR" className="h-24 w-24" /> : <svg className="roll-label-barcode" data-value={label.barcode} />}
+              {format === 'qr'
+                ? qrSources[label.barcode] && <Image src={qrSources[label.barcode]} alt="QR" width={96} height={96} unoptimized className="h-24 w-24" />
+                : <svg className="roll-label-barcode" data-value={label.barcode} />}
             </div>
           </div>
         ))}

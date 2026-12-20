@@ -139,7 +139,6 @@ export default function InboundPage() {
   });
   const [savingInventoryEdit, setSavingInventoryEdit] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [fetching, setFetching] = useState(true);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [labelToPrint, setLabelToPrint] = useState<RollLabelData[] | null>(null);
   const selectedInventoryRoll = inventory.find((roll) => roll.roll_id === selectedInventoryRollId);
@@ -258,8 +257,7 @@ export default function InboundPage() {
   };
 
   // Tải danh mục Master Data động
-  const fetchMasterData = async () => {
-    setFetching(true);
+  const fetchMasterData = useCallback(async () => {
     try {
       const [masterResponse, catalogResponse, customerResponse] = await Promise.all([
         fetch('/api/fabrics/master'),
@@ -280,10 +278,8 @@ export default function InboundPage() {
     } catch (err) {
       console.error('Lỗi tải danh mục:', err);
       setMessage({ type: 'error', text: err instanceof Error ? err.message : 'Không thể tải danh mục.' });
-    } finally {
-      setFetching(false);
     }
-  };
+  }, []);
 
   const addCatalogItem = async (kind: Exclude<CatalogCreateKind, 'customers'>, name: string, fields: Record<string, string>) => {
     const option = await createCatalogOption(kind, name, fields);
@@ -361,8 +357,8 @@ export default function InboundPage() {
   };
 
   useEffect(() => {
-    fetchMasterData();
-  }, []);
+    void Promise.resolve().then(fetchMasterData);
+  }, [fetchMasterData]);
 
   useEffect(() => {
     const delay = inventorySearch.trim() ? 250 : 0;

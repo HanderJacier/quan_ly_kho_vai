@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Search, AlertTriangle, RefreshCw } from 'lucide-react';
 
 interface InventoryItem {
@@ -25,7 +25,7 @@ export default function InventoryTable() {
   const [filterLocation, setFilterLocation] = useState('');
   const [onlyOverdue, setOnlyOverdue] = useState(false);
 
-  const fetchInventory = async () => {
+  const fetchInventory = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch('/api/inventory');
@@ -38,11 +38,11 @@ export default function InventoryTable() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    fetchInventory();
-  }, []);
+    void Promise.resolve().then(fetchInventory);
+  }, [fetchInventory]);
 
   // Lọc dữ liệu phía Client
   const filteredItems = useMemo(() => {

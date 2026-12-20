@@ -95,7 +95,7 @@ function InventoryContent() {
   }, [appliedSearch, includeArchived, page, pageSize, statusFilter]);
 
   useEffect(() => {
-    void fetchInventory(page, appliedSearch);
+    void Promise.resolve().then(() => fetchInventory(page, appliedSearch));
   }, [fetchInventory, page, appliedSearch]);
 
   useEffect(() => {

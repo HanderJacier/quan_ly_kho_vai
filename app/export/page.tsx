@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Plus, Trash2, CheckCircle2, AlertCircle, RefreshCw, Truck, Search, ChevronLeft, ChevronRight, Pencil, X, Copy } from 'lucide-react';
 import { FabricRoll } from '@/lib/types';
@@ -117,7 +117,7 @@ export default function ExportPage() {
     };
   }, [editingNoteIndex]);
 
-  const fetchRolls = async (targetPage = page, searchTerm = rollSearch) => {
+  const fetchRolls = useCallback(async (targetPage: number, searchTerm: string) => {
     setSelectedInventoryRollId(null);
     setFetching(true);
     try {
@@ -139,9 +139,9 @@ export default function ExportPage() {
     } finally {
       setFetching(false);
     }
-  };
+  }, []);
 
-  const fetchExportHistory = async (targetPage = historyPage, searchTerm = historySearch) => {
+  const fetchExportHistory = useCallback(async (targetPage: number, searchTerm: string) => {
     setHistoryLoading(true);
     try {
       const params = new URLSearchParams({
@@ -161,19 +161,21 @@ export default function ExportPage() {
     } finally {
       setHistoryLoading(false);
     }
-  };
+  }, []);
 
   const changePage = (targetPage: number) => {
     setPage(targetPage);
-    fetchRolls(targetPage);
+    void fetchRolls(targetPage, rollSearch);
   };
 
   const totalPages = Math.ceil(total / pageSize);
 
   useEffect(() => {
-    fetchRolls();
-    fetchExportHistory(1);
-  }, []);
+    void Promise.resolve().then(() => Promise.all([
+      fetchRolls(1, ''),
+      fetchExportHistory(1, ''),
+    ]));
+  }, [fetchExportHistory, fetchRolls]);
 
   useEffect(() => {
     if (initialSearchRender.current.inventory) {
@@ -186,7 +188,7 @@ export default function ExportPage() {
       void fetchRolls(1, rollSearch);
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [rollSearch]);
+  }, [fetchRolls, rollSearch]);
 
   useEffect(() => {
     if (initialSearchRender.current.history) {
@@ -199,7 +201,7 @@ export default function ExportPage() {
       void fetchExportHistory(1, historySearch);
     }, 300);
     return () => window.clearTimeout(timeout);
-  }, [historySearch]);
+  }, [fetchExportHistory, historySearch]);
 
   useEffect(() => {
     fetch('/api/customers')
@@ -370,7 +372,11 @@ export default function ExportPage() {
         };
       });
       const payload = {
-        items: submittedItems.map(({ label: _label, ...item }) => item),
+        items: submittedItems.map(({ roll_id, export_quantity, note: itemNote }) => ({
+          roll_id,
+          export_quantity,
+          note: itemNote,
+        })),
         customer_id: Number(customerId),
         note: rows[0]?.note.trim() || undefined,
       };
@@ -396,7 +402,10 @@ export default function ExportPage() {
         setSelectedRowIndex(0);
         setEditingNoteIndex(null);
         setSelectedRolls({});
-        await Promise.all([fetchRolls(1), fetchExportHistory(1)]);
+        await Promise.all([
+          fetchRolls(1, rollSearch),
+          fetchExportHistory(1, historySearch),
+        ]);
       } else {
         setMessage({ type: 'error', text: json.error || 'Có lỗi xảy ra khi xuất kho.' });
       }
@@ -447,7 +456,10 @@ export default function ExportPage() {
       }
       setEditingHistory(null);
       setMessage({ type: 'success', text: json.message || 'Đã cập nhật giao dịch xuất.' });
-      await Promise.all([fetchExportHistory(), fetchRolls()]);
+      await Promise.all([
+        fetchExportHistory(historyPage, historySearch),
+        fetchRolls(page, rollSearch),
+      ]);
     } catch (error) {
       console.error('Lỗi sửa lịch sử xuất kho:', error);
       setHistoryEditError(error instanceof Error ? error.message : 'Không thể cập nhật giao dịch xuất.');
@@ -674,7 +686,7 @@ export default function ExportPage() {
                   else {
                     const next = Math.max(1, historyPage - 1);
                     setHistoryPage(next);
-                    void fetchExportHistory(next);
+                    void fetchExportHistory(next, historySearch);
                   }
                 }}
                 disabled={tableSelection === 'inventory' ? fetching || page <= 1 : historyLoading || historyPage <= 1}
@@ -690,7 +702,7 @@ export default function ExportPage() {
                   else {
                     const next = historyPage + 1;
                     setHistoryPage(next);
-                    void fetchExportHistory(next);
+                    void fetchExportHistory(next, historySearch);
                   }
                 }}
                 disabled={tableSelection === 'inventory' ? fetching || page >= totalPages : historyLoading || historyPage >= historyTotalPages}
@@ -774,7 +786,7 @@ export default function ExportPage() {
               </div>
               <button
                 type="button"
-                onClick={() => fetchRolls()}
+                onClick={() => fetchRolls(page, rollSearch)}
                 disabled={fetching}
                 className="flex h-7 shrink-0 items-center gap-1 border border-slate-400 bg-gradient-to-b from-white to-slate-200 px-2 text-[11px] font-semibold text-slate-800 hover:to-slate-300 disabled:opacity-50"
               >
@@ -878,7 +890,7 @@ export default function ExportPage() {
                   className="h-7 w-full min-w-0 border border-slate-400 bg-white pl-7 pr-2 text-[11px] text-slate-900 shadow-inner focus:border-blue-600 focus:outline-hidden focus:ring-1 focus:ring-blue-500"
                 />
               </div>
-              <button type="button" onClick={() => void fetchExportHistory()} disabled={historyLoading} className="inline-flex h-7 shrink-0 items-center gap-1 border border-slate-400 bg-gradient-to-b from-white to-slate-200 px-2 text-[11px] font-semibold text-slate-800 disabled:opacity-50">
+              <button type="button" onClick={() => void fetchExportHistory(historyPage, historySearch)} disabled={historyLoading} className="inline-flex h-7 shrink-0 items-center gap-1 border border-slate-400 bg-gradient-to-b from-white to-slate-200 px-2 text-[11px] font-semibold text-slate-800 disabled:opacity-50">
                 <RefreshCw className={`h-3.5 w-3.5 ${historyLoading ? 'animate-spin' : ''}`} /> Làm mới
               </button>
             </div>
